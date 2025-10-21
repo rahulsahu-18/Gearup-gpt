@@ -8,8 +8,6 @@ const _config = {
   cloud_name: process.env.CLOUD_NAME,
   api_key:process.env.API_KEY,
   api_secret:process.env.API_SECRET,
-  // API_KEY:
-  //   "AIzaSyCwp47MRmg1WFZA4havmx7HJqnTpTXesBc",
 };
 const configObj = Object.freeze(_config);
 export { configObj };

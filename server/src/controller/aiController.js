@@ -2,20 +2,19 @@ import axios from "axios";
 import aiResponce from "../utils/aiResponce.js";
 const checkingAtsScore = async (req, res) => {
   const { resumeText, jobDescription } = req.body;
-
   const prompt = `
   You are an ATS (Applicant Tracking System) expert.
   Compare the following resume with the job description.
   You must return only a valid JSON object with no extra text.
   The JSON should have:
   1. "ats_score" (number between 0 and 100)
-  2. "suggestion" (a very short explanation of strengths and weaknesses)
+  2. "suggestion" (a short explanation of strengths and weaknesses)
   
   Resume:
-  ${resumeText}
+  ${JSON.stringify(resumeText)}
   
   Job Description:
-  ${jobDescription}
+  ${JSON.stringify(jobDescription)}
 `;
 
   try {

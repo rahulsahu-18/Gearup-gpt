@@ -35,7 +35,7 @@ const registerUser = async (req, res) => {
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 
-  return res.status(201).json({ success: true, token, message: "User registered successfully" });
+  return res.status(201).json({ success: true, message: "User registered successfully" });
 };
 
 
@@ -91,7 +91,6 @@ const loginUser = async (req, res) => {
   });
  return res.status(201).json({
     success: true,
-    token,
     message: "user Login successfully",
   });
 };

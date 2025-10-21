@@ -37,6 +37,7 @@ const setAResume = async (req, res) => {
   const image = {}
   // Optional image upload
   if (req.file) {
+    console.debug('Received file in setAResume:', req.file && { path: req.file.path, originalname: req.file.originalname, mimetype: req.file.mimetype, size: req.file.size });
     const filePath = req.file.path;
     try {
       const result = await cloudinary.uploader.upload(filePath, {
@@ -44,13 +45,14 @@ const setAResume = async (req, res) => {
         resource_type: "image",
       });
 
+      console.debug('Cloudinary upload result:', result);
       // Delete local file
       fs.unlink(filePath, (err) => {
         if (err) console.error("Failed to delete local file:", err);
       });
 
-      image.image_url = result.secure_url
-      image.public_Id = result.public_id
+      image.secure_url = result.secure_url;
+      image.public_id = result.public_id;
 
     } catch (error) {
       console.error("Cloudinary upload error:", error);
@@ -89,8 +91,12 @@ const setAResume = async (req, res) => {
       data: newResume,
     });
   } catch (error) {
-    if(req.file){
-      await cloudinary.uploader.destroy(personalInfo.image.public_Id);
+    if (req.file && image?.public_id) {
+      try {
+        await cloudinary.uploader.destroy(image.public_id);
+      } catch (destroyErr) {
+        console.error("Failed to destroy uploaded image after DB error:", destroyErr);
+      }
     }
     console.error("DB save error:", error);
     return res.status(500).json({
@@ -121,9 +127,14 @@ const updateAResume = async (req, res) => {
     if (req.file) {
       const filePath = req.file.path;
 
-      // delete old image
-      if (existingResume?.image?.public_id) {
-        await cloudinary.uploader.destroy(existingResume.image.public_id);
+      const oldPublicId = existingResume?.image?.public_id || existingResume?.image?.public_Id;
+      if (oldPublicId) {
+        try {
+          await cloudinary.uploader.destroy(oldPublicId,{ invalidate: true });
+          console.debug('Deleted old cloudinary image:', oldPublicId);
+        } catch (err) {
+          console.error('Failed to destroy old image before upload:', err);
+        }
       }
 
       const result = await cloudinary.uploader.upload(filePath, {
@@ -131,6 +142,7 @@ const updateAResume = async (req, res) => {
         resource_type: "image",
       });
 
+      console.debug('Cloudinary upload result (update):', result);
 
       fs.unlink(filePath, (err) => {
         if (err) console.error("Failed to delete local file:", err);
@@ -183,9 +195,9 @@ const updateAResume = async (req, res) => {
 const deleteAResume = async (req, res) => {
   const { id } = req.params;
   const userId = req.user.id;
-
+let resume;
   try {
-    const resume = await resumeModal.findOne({ _id: id, userId: userId });
+     resume = await resumeModal.findOne({ _id: id, userId: userId });
     if (!resume) {
       return res.status(404).json({
         success: false,
@@ -193,9 +205,13 @@ const deleteAResume = async (req, res) => {
       });
     }
 
-    if (resume.image?.public_Id) {
-      const publicId = resume.image.public_Id;
-      await cloudinary.uploader.destroy(publicId);
+    const publicId = resume.image?.public_id || resume.image?.public_Id;
+    if (publicId) {
+      try {
+        await cloudinary.uploader.destroy(publicId,{ invalidate: true });
+      } catch (err) {
+        console.error("Failed to destroy resume image:", err);
+      }
     }
 
     await resumeModal.findOneAndDelete({ _id: id, userId: userId });
